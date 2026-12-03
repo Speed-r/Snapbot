@@ -80,6 +80,8 @@ Der Folge-Channel wird geschlossen, sobald **eins** davon eintritt, je nachdem, 
 
 - Jede Person zählt nur einmal, auch Ausnahme-Rollen zählen mit. Bots und gelöschte zu frühe Posts zählen nicht.
 - Der Abschlusstext ist die letzte Nachricht im Channel. Mit *Meldung: aus* wird still geschlossen.
+- **😀 Reaktion** (Bereich 🏁 Abschluss): Emoji oder Server-Emote, das der Bot unter die Abschlussmeldung setzt
+  (z. B. ✅ oder `:meinemote:`, `aus` = keine).
 - Wieder geöffnet wird **nur manuell** im `/channel`-Menü mit *🔓 Folge-Channel öffnen*.
 - Nach dem Wochenwechsel startet der neue Folge-Channel offen.
 

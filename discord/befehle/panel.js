@@ -30,6 +30,18 @@ const bereichInfo = (id) => BEREICHE.find((b) => b.id === id) || BEREICHE[0];
 
 const STANDARD_CFG = () => ({ sperren: true, loeschen: false, nurBilder: true, bildvergleich: false, toleranz: 8, gesperrt: {} });
 const anAus = (x) => (x ? 'an' : 'aus');
+// Emote aus der Eingabe lesen: Standard-Emoji (✅), Server-Emote als <:name:id>, :name: oder name. "aus"/leer = keins.
+function emoteLesen(guild, eingabe) {
+  const t = String(eingabe || '').trim();
+  if (!t || t.toLowerCase() === 'aus') return { emote: null };
+  if (/^<a?:\w{2,32}:\d{17,20}>$/.test(t)) return { emote: t };
+  const name = t.replace(/^:|:$/g, '');
+  const eigenes = [...(guild.emojis?.cache?.values?.() || [])].find((e) => e.name === name);
+  if (eigenes) return { emote: eigenes.toString() };
+  if (/^\p{Extended_Pictographic}/u.test(t) && t.length <= 16) return { emote: t };
+  return { fehler: `„${t}“ ist kein Emoji und kein Emote dieses Servers.` };
+}
+
 // Texte-Bereich in Seiten: je Seite die Texte, die zusammengehören (vollständig, nicht abgeschnitten)
 const TEXT_SEITEN = [
   { name: 'Hinweise', texte: ['hinweis', 'doppelt', 'nurbilder'] },
@@ -117,7 +129,7 @@ async function bereichEmbed(guild, cfg, bereich, fuss, seite = 0) {
       f('⏱️ Freischalt-Pause', `${freischaltPause(cfg)} Sekunden\n-# zwischen Freischalten und Text`),
       f('📊 Folge-Channel', offen === null ? '–' : offen ? '🔓 freigeschaltet' : '🔒 noch unsichtbar'),
       f('👆 Von Hand', '`/channel` → 🔓 Channel freischalten'),
-      f('📢 Freischalt-Text', 'Einstellbar unter 📝 Texte → Seite 3'),
+      f('📢 Freischalt-Text', 'einstellen unter 📝 Texte'),
     );
   }
   if (b.id === 'abschluss') {
@@ -141,6 +153,9 @@ async function bereichEmbed(guild, cfg, bereich, fuss, seite = 0) {
       f('📣 Abschluss-Meldung', anAus(a.meldung !== false)),
       f('📊 Status', status),
       f('👥 Gezählt', gezaehlt),
+      f('😀 Reaktion', a.reaktion ? `${a.reaktion}\n-# unter der Abschlussmeldung` : 'aus'),
+      f('\u200b', '\u200b'),
+      f('\u200b', '\u200b'),
     );
   }
 
@@ -255,6 +270,7 @@ async function panelNachricht(guild, cfg, bereich = 'regel', seite = 0) {
         knopf('ep:abschluss:anzahl', `📸 Anzahl: ${a.anzahl || 'aus'}`, ButtonStyle.Primary),
         knopf('ep:abschluss:uhrzeit', `⏰ Uhrzeit: ${a.uhrzeit || 'aus'}`, ButtonStyle.Primary),
         schalter('ep:abschluss:meldung', '📣 Meldung', a.meldung !== false),
+        knopf('ep:abschluss:reaktion', `😀 Reaktion: ${a.reaktion ? 'an' : 'aus'}`, ButtonStyle.Primary),
         schliessen('ep'),
       ),
     );
@@ -422,6 +438,7 @@ async function panelInteraktion(interaction) {
       'ep:freischalten:uhrzeit': () => eingabeFenster('epm:freischalten:uhrzeit', 'Automatisch freischalten', 'Uhrzeit HH:MM (aus = ausschalten)', cfg.freischalten?.uhrzeit ?? 'aus', '12:00'),
       'ep:optionen:toleranz': () => eingabeFenster('epm:optionen:toleranz', 'Bildvergleich-Toleranz', 'Zahl von 0 bis 20 (Standard 8)', cfg.toleranz ?? 8, '8'),
       'ep:abschluss:anzahl': () => eingabeFenster('epm:abschluss:anzahl', 'Bilder voll', 'Ab wie vielen Leuten schließen? (0 = aus)', a.anzahl ?? 0, '50'),
+      'ep:abschluss:reaktion': () => eingabeFenster('epm:abschluss:reaktion', 'Reaktion unter der Abschlussmeldung', 'Emoji oder Emote-Name (aus = keine)', a.reaktion ?? 'aus', '✅ oder :meinemote:'),
       'ep:abschluss:uhrzeit': () => eingabeFenster('epm:abschluss:uhrzeit', 'Zeit um', 'Uhrzeit HH:MM (aus = ausschalten)', a.uhrzeit ?? 'aus', '23:59'),
       'ep:texte:hinweis': () => textFenster(cfg, 'hinweis'),
       'ep:texte:voll': () => textFenster(cfg, 'voll'),
@@ -469,6 +486,10 @@ async function panelInteraktion(interaction) {
       const n = Number(wert);
       if (!Number.isInteger(n) || n < 0 || n > 20) fehler = 'Toleranz bitte als ganze Zahl von 0 bis 20.';
       else { cfg.toleranz = n; speichern(); }
+    } else if (bereich === 'abschluss' && feld === 'reaktion') {
+      const ergebnis = emoteLesen(guild, wert);
+      if (ergebnis.fehler) fehler = ergebnis.fehler;
+      else { a.reaktion = ergebnis.emote; speichern(); }
     } else if (bereich === 'abschluss' && feld === 'anzahl') {
       const n = Number(wert || 0);
       if (!Number.isInteger(n) || n < 0 || n > 1000) fehler = 'Anzahl bitte als ganze Zahl von 0 bis 1000 (0 = aus).';

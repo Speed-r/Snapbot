@@ -78,8 +78,13 @@ async function channelSchliessen(guild, cfg, grund, anzahl) {
     console.warn(`Channel schließen fehlgeschlagen (fehlt "Berechtigungen verwalten"?): ${e.message}`);
   }
   if (cfg.abschluss.meldung !== false) { // Abschluss-Meldung abschaltbar
-    await ch.send({ content: abschlussText(cfg, grund, anzahl), allowedMentions: { parse: [] } })
+    const meldung = await ch.send({ content: abschlussText(cfg, grund, anzahl), allowedMentions: { parse: [] } })
       .catch((e) => console.warn('Abschlusstext senden fehlgeschlagen:', e.message));
+    // Eingestelltes Emote als Reaktion unter die Abschlussmeldung (/einstellungen → 🏁 Abschluss)
+    if (meldung && cfg.abschluss.reaktion) {
+      await meldung.react(cfg.abschluss.reaktion)
+        .catch((e) => console.warn(`Reaktion ${cfg.abschluss.reaktion} setzen fehlgeschlagen: ${e.message} (Emote vorhanden? Darf der Bot reagieren?)`));
+    }
   }
   console.log(`Abschluss: #${ch.name} geschlossen (${grund === 'voll' ? `${anzahl} Bilder` : 'Zeit um'}) – Meldung nach ${((Date.now() - start) / 1000).toFixed(1)} s.`);
   return true;
