@@ -4,6 +4,8 @@ const {
 } = require('discord.js');
 const { TEXT_CHANNELS, eingabeFenster, knopf, menueSchliessen, reihe, schliessenKnopf, schnellAntwort } = require('./menue');
 const { client } = require('../lib/client');
+// Kurznamen der Standard-Emojis (aus github/gemoji, MIT-Lizenz)
+const EMOJI_NAMEN = require('../lib/emoji-namen.json');
 const { STANDARD_DOPPELT, STANDARD_FREISCHALT, STANDARD_NUR_BILDER, STANDARD_TEXT, STANDARD_VOLL, STANDARD_ZEIT, config, gespeicherteKanaele, regelBereit, speichern } = require('../lib/daten');
 const { LINK_REGEX, WOCHENTAGE, ZEITZONE, formatUhrzeit, parseUhrzeit, privat } = require('../lib/helfer');
 const { alleEntsperren, istAusnahme, rollenCache, sperreAufheben } = require('../lib/rechte');
@@ -30,7 +32,10 @@ const bereichInfo = (id) => BEREICHE.find((b) => b.id === id) || BEREICHE[0];
 
 const STANDARD_CFG = () => ({ sperren: true, loeschen: false, nurBilder: true, bildvergleich: false, toleranz: 8, gesperrt: {} });
 const anAus = (x) => (x ? 'an' : 'aus');
-// Emote aus der Eingabe lesen: Standard-Emoji (✅), Server-Emote als <:name:id>, :name: oder name. "aus"/leer = keins.
+// Emote aus der Eingabe lesen. "aus"/leer = keins. Erlaubt sind:
+//  - Standard-Emoji direkt (✅) oder als Kurzname (:green_heart:, :white_check_mark:) – im Fenster wandelt
+//    Discord Kurznamen nicht in Emojis um, deshalb übersetzt der Bot sie selbst (Liste: lib/emoji-namen.json)
+//  - Server-Emote als <:name:id>, :name: oder name
 function emoteLesen(guild, eingabe) {
   const t = String(eingabe || '').trim();
   if (!t || t.toLowerCase() === 'aus') return { emote: null };
@@ -38,7 +43,8 @@ function emoteLesen(guild, eingabe) {
   const name = t.replace(/^:|:$/g, '');
   const eigenes = [...(guild.emojis?.cache?.values?.() || [])].find((e) => e.name === name);
   if (eigenes) return { emote: eigenes.toString() };
-  if (/^\p{Extended_Pictographic}/u.test(t) && t.length <= 16) return { emote: t };
+  if (EMOJI_NAMEN[name.toLowerCase()]) return { emote: EMOJI_NAMEN[name.toLowerCase()] };
+  if (/^[\p{Extended_Pictographic}\p{Regional_Indicator}#*0-9]/u.test(t) && t.length <= 16) return { emote: t };
   return { fehler: `„${t}“ ist kein Emoji und kein Emote dieses Servers.` };
 }
 

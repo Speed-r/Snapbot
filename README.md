@@ -81,7 +81,10 @@ Der Folge-Channel wird geschlossen, sobald **eins** davon eintritt, je nachdem, 
 - Jede Person zählt nur einmal, auch Ausnahme-Rollen zählen mit. Bots und gelöschte zu frühe Posts zählen nicht.
 - Der Abschlusstext ist die letzte Nachricht im Channel. Mit *Meldung: aus* wird still geschlossen.
 - **😀 Reaktion** (Bereich 🏁 Abschluss): Emoji oder Server-Emote, das der Bot unter die Abschlussmeldung setzt
-  (z. B. ✅ oder `:meinemote:`, `aus` = keine).
+  (z. B. ✅, `:green_heart:` oder `:meinemote:`, `aus` = keine). Kurznamen von Standard-Emojis übersetzt der Bot selbst
+  (Liste in `discord/lib/emoji-namen.json`, aus [gemoji](https://github.com/github/gemoji), MIT-Lizenz).
+  Neue Emojis nachladen: `npm run emoji-update` (holt die Liste frisch von GitHub), danach Bot neu starten.
+  Server-Emotes und direkt eingefügte Emojis brauchen kein Update.
 - Wieder geöffnet wird **nur manuell** im `/channel`-Menü mit *🔓 Folge-Channel öffnen*.
 - Nach dem Wochenwechsel startet der neue Folge-Channel offen.
 
@@ -294,6 +297,7 @@ snap-bot/
 │  │  └─ nachrichten.js    neue, gelöschte, bearbeitete Nachrichten
 │  └─ lib/
 │     ├─ client.js         der Discord-Client
+│     ├─ emoji-namen.json  Kurznamen der Standard-Emojis (z. B. green_heart → 💚)
 │     ├─ daten.js          config.json, gespeicherte Namen, Standardtexte
 │     ├─ helfer.js         Zeit, Bilder, Nachrichten lesen, Konstanten
 │     ├─ rechte.js         Warte-Rolle, sperren/freigeben, Ausnahme-Rollen
@@ -304,6 +308,8 @@ snap-bot/
 │     ├─ verlauf.js        Verlauf eines Channels lesen und auswerten
 │     └─ bildvergleich.js  Bild-Fingerabdruck für den Bildvergleich
 ├─ listen/                 Textdateien von /listen (Liste und Verlauf)
+├─ scripts/
+│  └─ emoji-update.js      npm run emoji-update – Emoji-Kurznamen aktualisieren
 ├─ package.json
 └─ README.md
 ```

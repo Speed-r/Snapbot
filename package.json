@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node discord/index.js",
-    "update": "npm install discord.js@latest sharp@latest dotenv@latest"
+    "update": "npm install discord.js@latest sharp@latest dotenv@latest",
+    "emoji-update": "node scripts/emoji-update.js"
   },
   "engines": {
     "node": ">=20"
