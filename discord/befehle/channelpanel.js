@@ -28,7 +28,9 @@ async function channelNachricht(guild, { bestaetigen = null, info = null } = {})
       .addFields(
         { name: 'Erster Channel', value: `<#${cfg.ersterId}>`, inline: true },
         { name: 'Folge-Channel', value: `<#${cfg.folgeId}>`, inline: true },
-        { name: 'Folge-Channel ist', value: status.geschlossen ? `🔒 geschlossen (${GRUND[status.grund] || 'von Hand'})` : '🔓 offen', inline: true },
+        // Drei Zustände: geschlossen (Abschluss/von Hand), noch nicht freigeschaltet (für @everyone unsichtbar), offen
+        { name: 'Folge-Channel ist', value: status.geschlossen ? `🔒 geschlossen (${GRUND[status.grund] || 'von Hand'})`
+          : folge && !istFreigeschaltet(guild, cfg, folge) ? '🙈 noch nicht freigeschaltet' : '🔓 offen', inline: true },
         { name: 'Erlaubt ab', value: `${cfg.uhrzeit} Uhr`, inline: true },
         { name: 'Hinweis-Channel', value: `<#${cfg.hinweisId}>`, inline: true },
         { name: 'Neue Channels in', value: folge?.parentId ? `<#${folge.parentId}>` : 'ohne Kategorie', inline: true },

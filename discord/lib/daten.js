@@ -21,6 +21,12 @@ const STANDARD_FREISCHALT =
   '📸 **{channel} ist offen!**\nAb jetzt könnt ihr eure Bilder posten – denkt bitte an die Einstellungsregel. 🫶';
 const STANDARD_NUR_BILDER =
   '{user}\n\nIm Folge-Channel sind **nur Bilder** erlaubt – dein Beitrag ohne Bild wurde entfernt. 🫶';
+const STANDARD_SPECIAL_DOPPELT =
+  '{user}\n\nIn {channel} darf jeder während der ganzen Laufzeit nur **einen** Beitrag posten – dein weiterer Beitrag wurde entfernt. 🫶';
+const STANDARD_SPECIAL_NUR_BILDER =
+  '{user}\n\nIn {channel} sind **nur Bilder** erlaubt – dein Beitrag ohne Bild wurde entfernt. 🫶';
+const STANDARD_SPECIAL_FREISCHALT =
+  '📸 **{channel} ist offen!**\nAb jetzt könnt ihr eure Bilder posten – der Channel ist offen bis {ende} Uhr. 🫶';
 const STANDARD_ZEIT =
   '⏰ **Die Zeit ist um!**\nDer Channel wurde um {uhrzeit} Uhr geschlossen – {anzahl} Leute haben mitgemacht.\nDanke an alle! 🫶';
 
@@ -110,6 +116,9 @@ module.exports = {
   STANDARD_FREISCHALT,
   STANDARD_NUR_BILDER,
   STANDARD_ZEIT,
+  STANDARD_SPECIAL_DOPPELT,
+  STANDARD_SPECIAL_FREISCHALT,
+  STANDARD_SPECIAL_NUR_BILDER,
   config,
   gespeicherteKanaele,
   istGespeichert,

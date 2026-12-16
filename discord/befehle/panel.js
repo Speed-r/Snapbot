@@ -141,7 +141,9 @@ async function bereichEmbed(guild, cfg, bereich, fuss, seite = 0) {
   if (b.id === 'abschluss') {
     const a = cfg.abschluss || {};
     const st = a.status?.channelId === cfg.folgeId ? a.status : null;
-    let status = st?.geschlossen ? `🔴 geschlossen (${st.grund === 'voll' ? 'Bilder voll' : 'Zeit um'})` : '🟢 offen';
+    const folgeCh = guild.channels.cache?.get(cfg.folgeId);
+    let status = st?.geschlossen ? `🔴 geschlossen (${st.grund === 'voll' ? 'Bilder voll' : 'Zeit um'})`
+      : regelBereit(cfg) && folgeCh && !istFreigeschaltet(guild, cfg, folgeCh) ? '🙈 noch nicht freigeschaltet' : '🟢 offen';
     let gezaehlt = '–';
     if (a.anzahl && regelBereit(cfg)) {
       const set = zaehlerCache.get(cfg.folgeId);
@@ -311,7 +313,7 @@ function textFenster(cfg, art) {
     zeit: { titel: 'Abschluss – Zeit um', label: 'Text ({anzahl} {max} {uhrzeit} {channel})', wert: cfg.abschluss?.textZeit || STANDARD_ZEIT },
     doppelt: { titel: 'Nur ein Beitrag', label: 'Text ({user} {channel} {nummer})', wert: cfg.textDoppelt || STANDARD_DOPPELT },
     nurbilder: { titel: 'Nur Bilder erlaubt', label: 'Text ({user} {channel} {nummer})', wert: cfg.textNurBilder || STANDARD_NUR_BILDER },
-    freischalt: { titel: 'Text beim Freischalten', label: 'Text ({nummer} {channel} {uhrzeit} {regel})', wert: cfg.textFreischalt || STANDARD_FREISCHALT },
+    freischalt: { titel: 'Text beim Freischalten', label: '{nummer} {channel} {uhrzeit} {regel} {max}', wert: cfg.textFreischalt || STANDARD_FREISCHALT },
   }[art];
   const feld = new TextInputBuilder()
     .setCustomId('text')

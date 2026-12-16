@@ -5,6 +5,7 @@ const { istAusnahme, sperren } = require('../lib/rechte');
 const { doppeltHinweisSenden, doppelterBeitrag, fruehCache, hinweisSenden, nurBilderHinweisSenden, verstoesst } = require('../lib/regel');
 const { listeSpaeterAktualisieren } = require('../lib/listen');
 const { abschlussVollPruefen, zaehlerCache } = require('../lib/abschluss');
+const { istSpecialChannel, specialHinweisCfg } = require('../lib/special');
 
 // Bild im ersten Channel gelöscht oder bearbeitet -> Liste (und ggf. Sperre) aktualisieren
 function ersterChannelGeaendert(guildId, channelId) {
@@ -55,6 +56,7 @@ async function nachrichtNeu(msg) {
   if (msg.author.bot || !msg.guild) return;
   const cfg = config[msg.guild.id];
   if (!regelBereit(cfg)) return;
+  if (istSpecialChannel(cfg, msg.channelId)) return specialNachricht(msg, cfg);
   if (msg.channelId !== cfg.ersterId && msg.channelId !== cfg.folgeId) return;
   // Ausnahme-Rollen: keine Sperre und kein Hinweis – Listen und Abschluss zählen sie aber normal mit
   let ausnahmeErgebnis = null;
@@ -119,6 +121,29 @@ async function nachrichtNeu(msg) {
   // 3) Abschluss: X verschiedene Leute mit Bild erreicht?
   if (hatBild && !geloescht) {
     await abschlussVollPruefen(msg.guild, cfg, msg.author.id).catch((e) => console.warn('Abschluss-Prüfung fehlgeschlagen:', e.message));
+  }
+}
+
+// Special-Channel: nur "Nur Bilder" und "Nur ein Beitrag" (für die ganze Laufzeit) – keine Uhrzeit-Sperre.
+// Hinweise gehen in den Special-Hinweis-Channel (sonst den normalen), {channel}/{nummer} zeigen dann auf den Special-Channel.
+async function specialNachricht(msg, cfgNormal) {
+  const sp = cfgNormal.special;
+  // „Nur Bilder zählen“ hat im Special-Channel einen eigenen Schalter (/special → Optionen)
+  const cfg = { ...cfgNormal, nurBilder: sp.nurBilderZaehlen !== false };
+  if (await istAusnahme(msg.guild, cfg, msg.author.id, msg.member)) return; // Ausnahme-Rollen dürfen alles
+  const hatBild = bilderVon(msg).length > 0;
+  if (sp.nurBilder !== false && !hatBild) {
+    if (await msgLoeschen(msg)) {
+      await nurBilderHinweisSenden(msg.guild, specialHinweisCfg(cfg), msg.author.id, sp.channelId).catch(() => {});
+      console.log(`Beitrag ohne Bild von ${msg.author.tag} im Special-Channel gelöscht.`);
+    }
+    return;
+  }
+  if (sp.einBeitrag !== false && (!cfg.nurBilder || hatBild) && await doppelterBeitrag(msg, cfg)) {
+    if (await msgLoeschen(msg)) {
+      await doppeltHinweisSenden(msg.guild, specialHinweisCfg(cfg), msg.author.id, sp.channelId).catch(() => {});
+      console.log(`Zweiter Beitrag von ${msg.author.tag} im Special-Channel gelöscht.`);
+    }
   }
 }
 

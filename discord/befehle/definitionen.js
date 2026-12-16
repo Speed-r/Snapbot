@@ -32,6 +32,11 @@ const commands = [
     .setDescription('Freie Nachricht über den Bot in einen Channel senden')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 
+  new SlashCommandBuilder()
+    .setName('special')
+    .setDescription('Special-Channel: läuft neben der Woche, öffnet und schließt zum eingestellten Datum')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
   // Rechtsklick auf eine Nachricht des Bots -> Apps -> "Bot-Nachricht bearbeiten"
   new ContextMenuCommandBuilder()
     .setName(BEARBEITEN_NAME)

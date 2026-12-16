@@ -105,6 +105,13 @@ process.on('SIGINT', () => beenden('Strg+C'));
 process.on('SIGTERM', () => beenden('SIGTERM / pm2'));
 process.on('SIGHUP', () => beenden('Fenster geschlossen'));
 if (process.platform === 'win32') process.on('SIGBREAK', () => beenden('Strg+Pause'));
+// Pterodactyl & Co.: Der Stop-Knopf schreibt "stop" in die Konsole statt ein Signal zu schicken
+// Gilt auch im normalen Terminal: dort kann man jetzt ebenfalls "stop" eintippen
+if (process.stdin) {
+  require('readline').createInterface({ input: process.stdin }).on('line', (zeile) => {
+    if (['stop', 'end', 'exit'].includes(zeile.trim().toLowerCase())) beenden('stop in der Konsole');
+  }).on('error', () => {});
+}
 process.on('uncaughtException', (e) => {
   console.error('Unerwarteter Fehler:', e);
   beenden('Absturz', 1);

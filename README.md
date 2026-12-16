@@ -95,7 +95,7 @@ Ausschalten: Anzahl `0` bzw. Uhrzeit `aus`. Ohne eigene Rolle wird @everyone ges
 
 ## 4. Befehle
 
-Es gibt fünf Befehle: `/einstellungen`, `/channel`, `/person`, `/listen` und `/nachricht`. Jeder öffnet direkt ein **Menü**, es gibt
+Es gibt sechs Befehle: `/einstellungen`, `/channel`, `/person`, `/listen`, `/nachricht` und `/special`. Jeder öffnet direkt ein **Menü**, es gibt
 keine Felder auszufüllen. Alle Menüs sehen gleich aus: oben die Werte als Kästchen, darunter Auswahlfelder und Buttons,
 rechts unten **Schließen** (löscht die Menü-Nachricht).
 
@@ -206,6 +206,33 @@ Unten: **⬅️ 1/3 ➡️** zum Blättern und **Schließen**.
 per Zeichen funktioniert aber (`**fett**`, `*kursiv*`, `# Überschrift`, `> Zitat` …), das Menü zeigt einen Spickzettel.
 Ein GIF-Link von Tenor oder Giphy im Text wird als GIF angezeigt.
 
+### `/special` – der Special-Channel
+Ein zusätzlicher Channel, der **neben** der normalen Woche läuft (z. B. 2 Wochen offen). Keine Uhrzeit-Sperre, keine
+Warte-Rolle, keine Listen. Ausnahme-Rollen dürfen alles. Das Menü hat vier Reiter:
+
+**📺 Regel** – Übersicht über alle Special-Einstellungen
+- Special-Channel wählen oder **➕ Channel erstellen** (wie bei `/channel`: Kategorie und Rechte vom Folge-Channel, für @everyone unsichtbar)
+- **Hinweis-Channel** für die Hinweise des Special-Channels. Ohne Auswahl gilt der aus `/einstellungen` (**↩️ Normaler Hinweis-Channel** setzt zurück)
+- **🗑️ Entfernen** nimmt nur die Einstellung weg, am Channel selbst ändert sich nichts
+
+**🔧 Optionen**
+- **🚫 Nur Bilder** – Beiträge ohne Bild werden gelöscht
+- **1️⃣ Nur ein Beitrag** – für die ganze Laufzeit
+- **🖼️ Nur Bilder zählen** – nur Beiträge mit Bild zählen als „ein Beitrag“ (wie in `/einstellungen`, aber eigener Schalter)
+- **Sofort-Knopf** je nach Zustand: *🔓 Sofort öffnen* (noch unsichtbar → freischalten + Freischalt-Text),
+  *🔒 Sofort schließen* (offen → schließen mit „Zeit um“-Meldung), *🔓 Sofort wieder öffnen* (geschlossen → wieder offen, ohne Text).
+  Ist das Schließen-Datum beim Wieder-Öffnen schon vorbei, bleibt er offen, bis du ihn schließt oder ein neues Datum setzt.
+
+**⏰ Zeit**
+- **🔓 Öffnen** und **🏁 Schließen** als `TT.MM.JJJJ HH:MM`. Beim Schließen schlägt der Bot 14 Tage nach dem Öffnen vor.
+  Automatisch geöffnet wird erst, wenn beide Daten stehen. War der Bot zum Öffnen-Zeitpunkt aus, öffnet er nach dem Start
+  (solange das Ende noch nicht erreicht ist). Beim Schließen kommt der „Zeit um“-Text mit Reaktion und Rolle aus `/einstellungen` → 🏁 Abschluss.
+
+**📝 Texte** – eigene Texte für den Special-Channel (Seite 1: Hinweise, Seite 2: Freischalt-Text)
+- **📢 Freischalt-Text** beim Öffnen (Platzhalter `{channel}` `{nummer}` `{ende}` `{regel}`, `{ende}` = Schließen-Datum)
+- **1️⃣ Nur ein Beitrag** und **🚫 Nur Bilder** (Platzhalter `{user}` `{channel}` `{nummer}`, `{channel}`/`{nummer}` = Special-Channel)
+- Leer lassen = Standardtext. Die normalen Texte aus `/einstellungen` gelten nur für die normale Woche.
+
 ### Bot-Nachricht bearbeiten (Rechtsklick)
 Rechtsklick auf eine Nachricht des Bots → **Apps** → **Bot-Nachricht bearbeiten**. Es öffnet sich ein Fenster mit dem
 bisherigen Text, den du ändern kannst. Geht nur bei normalen Text-Nachrichten des Bots (nicht bei Menüs/Embeds), mit
@@ -222,15 +249,16 @@ Die Texte (Hinweis, Bilder voll, Zeit um, Ein Beitrag, Nur Bilder, Freischalt-Te
 | Zeit um | wenn die Zeit um ist | `{anzahl}` `{max}` `{uhrzeit}` `{channel}` |
 | Ein Beitrag | wenn ein weiterer Beitrag gelöscht wurde | `{user}` `{channel}` `{nummer}` |
 | Nur Bilder | wenn ein Beitrag ohne Bild gelöscht wurde (*Nur Bilder erlauben*) | `{user}` `{channel}` `{nummer}` |
-| Freischalt-Text | beim Freischalten des Folge-Channels | `{nummer}` `{channel}` `{uhrzeit}` `{regel}` |
+| Freischalt-Text | beim Freischalten des Folge-Channels | `{nummer}` `{channel}` `{uhrzeit}` `{regel}` `{max}` |
 
 `{nummer}` ist die Zahl aus dem Namen des Folge-Channels (bei `snap-44` → `44`; bei mehreren Zahlen die letzte).
 Sie zählt also automatisch jede Woche mit hoch, wenn die Channels durchnummeriert sind.
+`{max}` im Freischalt-Text ist die Bilder-Anzahl aus 🏁 Abschluss → *Bilder voll ab* (z. B. „Schluss: sobald {max} Bilder drin sind“).
 
 ### Wer darf was
 | Befehl | Recht |
 |---|---|
-| `/einstellungen` | Server verwalten |
+| `/einstellungen`, `/special` | Server verwalten |
 | `/channel` | Kanäle verwalten (*Öffnen* und *Neue Woche* zusätzlich: Server verwalten) |
 | `/person`, `/listen`, `/nachricht` | Nachrichten verwalten (im Listen-Menü 💾 Speichern, Entfernen und Löschen: Server verwalten) |
 
@@ -265,7 +293,7 @@ pm2 start discord/index.js --name snap-bot
 pm2 save
 ```
 
-**Beenden:** Mit Strg+C oder `pm2 stop snap-bot` beendet sich der Bot sauber. Er schreibt die Listen,
+**Beenden:** Mit Strg+C, `stop` in der Konsole (auch der Stop-Knopf bei Pterodactyl) oder `pm2 stop snap-bot` beendet sich der Bot sauber. Er schreibt die Listen,
 speichert die Einstellungen und meldet sich bei Discord ab. Beim nächsten Start rechnet er alles neu,
 auch was während der Offline-Zeit gepostet wurde.
 
@@ -291,6 +319,7 @@ snap-bot/
 │  │  ├─ personpanel.js    Personen-Menü (/person)
 │  │  ├─ listenpanel.js    Listen-Menü (/listen)
 │  │  ├─ nachrichtpanel.js freie Nachricht über den Bot (/nachricht) + Bearbeiten
+│  │  ├─ specialpanel.js   Special-Channel-Menü (/special)
 │  │  ├─ menue.js          gemeinsame Bausteine aller Menüs
 │  │  └─ ausfuehren.js     verteilt Befehle und Klicks auf die Menüs
 │  ├─ ereignisse/
@@ -304,6 +333,7 @@ snap-bot/
 │     ├─ regel.js          Frühposter, Regelprüfung, Hinweis
 │     ├─ ablauf.js         tägliche Sperre, Minuten-Takt, Wochenwechsel
 │     ├─ abschluss.js      Channel schließen (Bilder voll / Zeit um)
+│     ├─ special.js        Special-Channel: öffnen und schließen per Datum
 │     ├─ listen.js         Frühposter- und Folge-Liste
 │     ├─ verlauf.js        Verlauf eines Channels lesen und auswerten
 │     └─ bildvergleich.js  Bild-Fingerabdruck für den Bildvergleich

@@ -105,38 +105,38 @@ async function doppelterBeitrag(msg, cfg) {
     m.author.id === msg.author.id && m.id !== msg.id && BigInt(m.id) < eigene && zaehltAlsBeitrag(m, cfg));
 }
 
-// Gemeinsame Platzhalter der Hinweistexte: {channel} = Folge-Channel, {nummer} = Zahl aus seinem Namen
-function channelPlatzhalter(text, cfg) {
+// Gemeinsame Platzhalter der Hinweistexte: {channel} = Folge-Channel (oder Special-Channel), {nummer} = Zahl aus seinem Namen
+function channelPlatzhalter(text, cfg, channelId = cfg.folgeId) {
   return text
-    .replaceAll('{channel}', `<#${cfg.folgeId}>`)
-    .replaceAll('{nummer}', nummerAusName(client.channels?.cache?.get(cfg.folgeId)?.name));
+    .replaceAll('{channel}', `<#${channelId}>`)
+    .replaceAll('{nummer}', nummerAusName(client.channels?.cache?.get(channelId)?.name));
 }
 
-function doppeltText(cfg, userId) {
-  return channelPlatzhalter((cfg.textDoppelt || STANDARD_DOPPELT).replaceAll('{user}', `<@${userId}>`), cfg);
+function doppeltText(cfg, userId, channelId) {
+  return channelPlatzhalter((cfg.textDoppelt || STANDARD_DOPPELT).replaceAll('{user}', `<@${userId}>`), cfg, channelId);
 }
 
-async function doppeltHinweisSenden(guild, cfg, userId) {
+async function doppeltHinweisSenden(guild, cfg, userId, channelId) {
   const schluessel = `${guild.id}:doppelt:${userId}`;
   if (Date.now() - (letzteHinweise.get(schluessel) || 0) < 5 * 60 * 1000) return; // max. 1x pro 5 Min
   letzteHinweise.set(schluessel, Date.now());
   const ziel = await guild.channels.fetch(cfg.hinweisId).catch(() => null);
   if (!ziel?.isTextBased()) return;
-  await ziel.send({ content: doppeltText(cfg, userId), allowedMentions: { users: [userId] } });
+  await ziel.send({ content: doppeltText(cfg, userId, channelId), allowedMentions: { users: [userId] } });
 }
 
 // "Nur Bilder erlauben": Hinweis, wenn ein Beitrag ohne Bild gelöscht wurde (max. 1x pro 5 Min)
-async function nurBilderHinweisSenden(guild, cfg, userId) {
+async function nurBilderHinweisSenden(guild, cfg, userId, channelId) {
   const schluessel = `${guild.id}:nurbilder:${userId}`;
   if (Date.now() - (letzteHinweise.get(schluessel) || 0) < 5 * 60 * 1000) return;
   letzteHinweise.set(schluessel, Date.now());
   const ziel = await guild.channels.fetch(cfg.hinweisId).catch(() => null);
   if (!ziel?.isTextBased()) return;
-  await ziel.send({ content: nurBilderText(cfg, userId), allowedMentions: { users: [userId] } });
+  await ziel.send({ content: nurBilderText(cfg, userId, channelId), allowedMentions: { users: [userId] } });
 }
 
-function nurBilderText(cfg, userId) {
-  return channelPlatzhalter((cfg.textNurBilder || STANDARD_NUR_BILDER).replaceAll('{user}', `<@${userId}>`), cfg);
+function nurBilderText(cfg, userId, channelId) {
+  return channelPlatzhalter((cfg.textNurBilder || STANDARD_NUR_BILDER).replaceAll('{user}', `<@${userId}>`), cfg, channelId);
 }
 
 module.exports = {

@@ -8,6 +8,7 @@ const { listenInteraktion, listenOeffnen } = require('./listenpanel');
 const { personInteraktion, personOeffnen } = require('./personpanel');
 const { channelInteraktion, channelOeffnenBefehl } = require('./channelpanel');
 const { schnellAntwort } = require('./menue');
+const { specialInteraktion, specialOeffnen } = require('./specialpanel');
 const { bearbeitenAbschicken, bearbeitenStart, nachrichtInteraktion, nachrichtOeffnen } = require('./nachrichtpanel');
 const { BEARBEITEN_NAME } = require('./definitionen');
 
@@ -39,6 +40,7 @@ async function interaktionAusfuehren(interaction) {
     if (await personInteraktion(interaction)) return;
     if (await channelInteraktion(interaction)) return;
     if (await nachrichtInteraktion(interaction)) return;
+    if (await specialInteraktion(interaction)) return;
 
     // Rechtsklick -> Apps -> "Bot-Nachricht bearbeiten" und das Fenster dazu
     if (interaction.isMessageContextMenuCommand?.() && interaction.commandName === BEARBEITEN_NAME) return bearbeitenStart(interaction);
@@ -89,6 +91,8 @@ async function interaktionAusfuehren(interaction) {
         return listenOeffnen(interaction);
       case 'nachricht':
         return nachrichtOeffnen(interaction);
+      case 'special':
+        return specialOeffnen(interaction);
     }
   } catch (e) {
     // Discord gibt für eine Antwort nur 3 Sekunden – kam der Klick zu spät an, ist er abgelaufen

@@ -39,14 +39,43 @@ function abschlussStatus(cfg) {
   return a.status;
 }
 
-function abschlussText(cfg, art, anzahl) {
+// ort: optional anderer Channel/andere Uhrzeit (Special-Channel), sonst Folge-Channel und Abschluss-Uhrzeit
+function abschlussText(cfg, art, anzahl, ort = {}) {
   const a = cfg.abschluss || {};
   const vorlage = art === 'voll' ? a.textVoll || STANDARD_VOLL : a.textZeit || STANDARD_ZEIT;
   return vorlage
     .replaceAll('{anzahl}', String(anzahl))
     .replaceAll('{max}', String(a.anzahl ?? '–'))
-    .replaceAll('{uhrzeit}', a.uhrzeit || '–')
-    .replaceAll('{channel}', `<#${cfg.folgeId}>`);
+    .replaceAll('{uhrzeit}', ort.uhrzeit || a.uhrzeit || '–')
+    .replaceAll('{channel}', `<#${ort.channelId || cfg.folgeId}>`);
+}
+
+// Channel zumachen: Rolle (oder @everyone) darf nicht mehr schreiben, dann Abschlussmeldung + Reaktion.
+// Gemeinsam für den Folge-Channel und den Special-Channel.
+async function zumachenUndMelden(guild, cfg, ch, text, grundText) {
+  const a = cfg.abschluss || {};
+  const rolleId = a.rolleId || guild.id; // ohne Rolle: @everyone
+  try {
+    // Bot selbst darf weiter schreiben (für den Abschlusstext) – nur setzen, wenn der Eintrag noch fehlt.
+    // Beide Änderungen gleichzeitig statt nacheinander: Discord bremst Rechte-Änderungen am selben Channel.
+    const botEintrag = ch.permissionOverwrites.cache?.get(client.user.id);
+    const botDarfSchon = (BigInt(botEintrag?.allow?.bitfield ?? 0) & PermissionFlagsBits.SendMessages) !== 0n;
+    await Promise.all([
+      botDarfSchon ? null : ch.permissionOverwrites.edit(client.user.id, { SendMessages: true }, { reason: 'Abschluss: Bot darf posten' }),
+      ch.permissionOverwrites.edit(rolleId, { SendMessages: false }, { reason: `Abschluss: ${grundText}` }),
+    ]);
+  } catch (e) {
+    console.warn(`Channel schließen fehlgeschlagen (fehlt "Berechtigungen verwalten"?): ${e.message}`);
+  }
+  if (a.meldung !== false) { // Abschluss-Meldung abschaltbar
+    const meldung = await ch.send({ content: text, allowedMentions: { parse: [] } })
+      .catch((e) => console.warn('Abschlusstext senden fehlgeschlagen:', e.message));
+    // Eingestelltes Emote als Reaktion unter die Abschlussmeldung (/einstellungen → 🏁 Abschluss)
+    if (meldung && a.reaktion) {
+      await meldung.react(a.reaktion)
+        .catch((e) => console.warn(`Reaktion ${a.reaktion} setzen fehlgeschlagen: ${e.message} (Emote vorhanden? Darf der Bot reagieren?)`));
+    }
+  }
 }
 
 async function channelSchliessen(guild, cfg, grund, anzahl) {
@@ -64,28 +93,7 @@ async function channelSchliessen(guild, cfg, grund, anzahl) {
   const start = Date.now();
   const ch = await guild.channels.fetch(cfg.folgeId).catch(() => null);
   if (!ch?.permissionOverwrites) return;
-  const rolleId = cfg.abschluss.rolleId || guild.id; // ohne Rolle: @everyone
-  try {
-    // Bot selbst darf weiter schreiben (für den Abschlusstext) – nur setzen, wenn der Eintrag noch fehlt.
-    // Beide Änderungen gleichzeitig statt nacheinander: Discord bremst Rechte-Änderungen am selben Channel.
-    const botEintrag = ch.permissionOverwrites.cache?.get(client.user.id);
-    const botDarfSchon = (BigInt(botEintrag?.allow?.bitfield ?? 0) & PermissionFlagsBits.SendMessages) !== 0n;
-    await Promise.all([
-      botDarfSchon ? null : ch.permissionOverwrites.edit(client.user.id, { SendMessages: true }, { reason: 'Abschluss: Bot darf posten' }),
-      ch.permissionOverwrites.edit(rolleId, { SendMessages: false }, { reason: `Abschluss: ${grund === 'voll' ? 'Bilder voll' : 'Zeit um'}` }),
-    ]);
-  } catch (e) {
-    console.warn(`Channel schließen fehlgeschlagen (fehlt "Berechtigungen verwalten"?): ${e.message}`);
-  }
-  if (cfg.abschluss.meldung !== false) { // Abschluss-Meldung abschaltbar
-    const meldung = await ch.send({ content: abschlussText(cfg, grund, anzahl), allowedMentions: { parse: [] } })
-      .catch((e) => console.warn('Abschlusstext senden fehlgeschlagen:', e.message));
-    // Eingestelltes Emote als Reaktion unter die Abschlussmeldung (/einstellungen → 🏁 Abschluss)
-    if (meldung && cfg.abschluss.reaktion) {
-      await meldung.react(cfg.abschluss.reaktion)
-        .catch((e) => console.warn(`Reaktion ${cfg.abschluss.reaktion} setzen fehlgeschlagen: ${e.message} (Emote vorhanden? Darf der Bot reagieren?)`));
-    }
-  }
+  await zumachenUndMelden(guild, cfg, ch, abschlussText(cfg, grund, anzahl), grund === 'voll' ? 'Bilder voll' : 'Zeit um');
   console.log(`Abschluss: #${ch.name} geschlossen (${grund === 'voll' ? `${anzahl} Bilder` : 'Zeit um'}) – Meldung nach ${((Date.now() - start) / 1000).toFixed(1)} s.`);
   return true;
 }
@@ -113,7 +121,8 @@ function freischaltText(cfg, channelName) {
     .replaceAll('{nummer}', nummerAusName(channelName))
     .replaceAll('{channel}', `<#${cfg.folgeId}>`)
     .replaceAll('{uhrzeit}', cfg.uhrzeit || '–')
-    .replaceAll('{regel}', cfg.regelLink || '');
+    .replaceAll('{regel}', cfg.regelLink || '')
+    .replaceAll('{max}', String(cfg.abschluss?.anzahl ?? '–')); // Bilder-Anzahl aus 🏁 Abschluss → „Bilder voll ab“
 }
 
 // Ist der Folge-Channel schon für @everyone sichtbar? Direkt am Channel nachsehen – stimmt so auch
@@ -137,17 +146,28 @@ async function channelFreischalten(guild, cfg) {
   if (abschlussStatus(cfg).geschlossen) {
     return { fehler: `<#${cfg.folgeId}> ist geschlossen (Abschluss). Zum Öffnen: /channel → 🔓 Folge-Channel öffnen.` };
   }
+  const r = await freischaltenUndText(guild, cfg, ch, freischaltText(cfg, ch.name), () => {
+    // Gleich als freigeschaltet merken (kein doppelter Text bei schnellem Doppelklick)
+    cfg.freigeschaltetId = cfg.folgeId;
+    speichern();
+  });
+  if (r.fehler) return r;
+  console.log(`Freigeschaltet: #${ch.name} ist jetzt für alle sichtbar.`);
+  // Keine Erfolgsmeldung im Channel – nur ein Hinweis, falls @everyone nicht pingen kann
+  return r;
+}
+
+// @everyone: sehen + schreiben, danach (nach der Freischalt-Pause) der Text mit Pings.
+// Gemeinsam für den Folge-Channel und den Special-Channel. gemerkt() läuft direkt nach dem Rechte-Setzen.
+async function freischaltenUndText(guild, cfg, ch, roherText, gemerkt) {
   try {
     await ch.permissionOverwrites.edit(guild.id, { [nameVon(PermissionFlagsBits.ViewChannel)]: true, [nameVon(PermissionFlagsBits.SendMessages)]: true },
       { reason: 'Channel freigeschaltet' });
   } catch (e) {
     return { fehler: `Rechte setzen fehlgeschlagen: ${e.message} (hat der Bot „Rollen verwalten“?)` };
   }
-  // Gleich als freigeschaltet merken (kein doppelter Text bei schnellem Doppelklick)
-  cfg.freigeschaltetId = cfg.folgeId;
-  speichern();
-
-  const text = freischaltText(cfg, ch.name).trim();
+  gemerkt?.();
+  const text = roherText.trim();
   // Erst die Rechte, den Text erst ein paar Sekunden später – Discord braucht manchmal kurz, bis die Rechte bei allen ankommen.
   // Pings sind hier gewollt: @everyone/@here, Rollen und Personen im Text werden angepingt.
   if (text) {
@@ -159,11 +179,9 @@ async function channelFreischalten(guild, cfg) {
   // @everyone/@here pingt nur, wenn der Bot das Recht dazu hat – sonst Hinweis im Menü
   const botDarf = ch.permissionsFor?.(guild.members?.me)?.has(PermissionFlagsBits.MentionEveryone);
   const warnung = /@(everyone|here)/.test(text) && botDarf === false
-    ? '\n⚠️ @everyone/@here hat nicht gepingt: Dem Bot fehlt das Recht „Erwähne @everyone, @here und alle Rollen“.'
-    : '';
-  console.log(`Freigeschaltet: #${ch.name} ist jetzt für alle sichtbar.`);
-  // Keine Erfolgsmeldung im Channel – nur ein Hinweis, falls @everyone nicht pingen kann
-  return { info: warnung ? warnung.trim() : null };
+    ? '⚠️ @everyone/@here hat nicht gepingt: Dem Bot fehlt das Recht „Erwähne @everyone, @here und alle Rollen“.'
+    : null;
+  return { info: warnung };
 }
 
 // PermissionFlagsBits-Wert -> Name für permissionOverwrites.edit (z. B. ViewChannel)
@@ -237,6 +255,8 @@ module.exports = {
   channelOeffnen,
   channelSchliessen,
   freischaltPause,
+  freischaltenUndText,
+  zumachenUndMelden,
   istFreigeschaltet,
   freischaltText,
   zaehlerCache,
