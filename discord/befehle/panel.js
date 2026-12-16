@@ -308,11 +308,11 @@ async function panelNachricht(guild, cfg, bereich = 'regel', seite = 0) {
 // Fenster für Hinweis-/Abschlusstexte
 function textFenster(cfg, art) {
   const vorgabe = {
-    hinweis: { titel: 'Hinweistext', label: 'Text ({user} {channel} {nummer} {uhrzeit})', wert: cfg.text || STANDARD_TEXT },
-    voll: { titel: 'Abschluss – Bilder voll', label: 'Text ({anzahl} {max} {uhrzeit} {channel})', wert: cfg.abschluss?.textVoll || STANDARD_VOLL },
-    zeit: { titel: 'Abschluss – Zeit um', label: 'Text ({anzahl} {max} {uhrzeit} {channel})', wert: cfg.abschluss?.textZeit || STANDARD_ZEIT },
-    doppelt: { titel: 'Nur ein Beitrag', label: 'Text ({user} {channel} {nummer})', wert: cfg.textDoppelt || STANDARD_DOPPELT },
-    nurbilder: { titel: 'Nur Bilder erlaubt', label: 'Text ({user} {channel} {nummer})', wert: cfg.textNurBilder || STANDARD_NUR_BILDER },
+    hinweis: { titel: 'Hinweistext', label: '{user} {channel} {nummer} {uhrzeit} {regel}', wert: cfg.text || STANDARD_TEXT },
+    voll: { titel: 'Abschluss – Bilder voll', label: '{anzahl} {max} {uhrzeit} {channel}', wert: cfg.abschluss?.textVoll || STANDARD_VOLL },
+    zeit: { titel: 'Abschluss – Zeit um', label: '{anzahl} {max} {uhrzeit} {channel}', wert: cfg.abschluss?.textZeit || STANDARD_ZEIT },
+    doppelt: { titel: 'Nur ein Beitrag', label: '{user} {channel} {nummer}', wert: cfg.textDoppelt || STANDARD_DOPPELT },
+    nurbilder: { titel: 'Nur Bilder erlaubt', label: '{user} {channel} {nummer}', wert: cfg.textNurBilder || STANDARD_NUR_BILDER },
     freischalt: { titel: 'Text beim Freischalten', label: '{nummer} {channel} {uhrzeit} {regel} {max}', wert: cfg.textFreischalt || STANDARD_FREISCHALT },
   }[art];
   const feld = new TextInputBuilder()

@@ -2,7 +2,7 @@ const {
   ButtonStyle, ChannelSelectMenuBuilder, ChannelType, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
 } = require('discord.js');
 const { STANDARD_SPECIAL_DOPPELT, STANDARD_SPECIAL_FREISCHALT, STANDARD_SPECIAL_NUR_BILDER, config, regelBereit, speichern } = require('../lib/daten');
-const { privat } = require('../lib/helfer');
+const { ZEITZONE, privat } = require('../lib/helfer');
 const { freischaltPause } = require('../lib/abschluss');
 const { rechteVomFolgeChannel } = require('../lib/rechte');
 const { doppeltText, nurBilderText } = require('../lib/regel');
@@ -29,8 +29,8 @@ const REITER = [
 ];
 // Eigene Hinweis-Texte (Reiter Texte): Feld in cfg.special, Standardtext, Titel
 const TEXTE = {
-  doppelt: { feld: 'textDoppelt', standard: STANDARD_SPECIAL_DOPPELT, titel: '1️⃣ Nur ein Beitrag', fenster: 'Special – Hinweis Nur ein Beitrag' },
-  nurbilder: { feld: 'textNurBilder', standard: STANDARD_SPECIAL_NUR_BILDER, titel: '🚫 Nur Bilder', fenster: 'Special – Hinweis Nur Bilder' },
+  doppelt: { feld: 'textDoppelt', standard: STANDARD_SPECIAL_DOPPELT, titel: '1️⃣ Nur ein Beitrag', fenster: 'Special – Nur ein Beitrag' },
+  nurbilder: { feld: 'textNurBilder', standard: STANDARD_SPECIAL_NUR_BILDER, titel: '🚫 Nur Bilder', fenster: 'Special – Nur Bilder erlaubt' },
 };
 const reiterInfo = (id) => REITER.find((r) => r.id === id) || REITER[0];
 const anAus = (x) => (x ? 'an' : 'aus');
@@ -95,9 +95,8 @@ function specialNachricht(guild, reiter = 'regel', { info = null, seite = 1 } = 
       ? [`## 📢 Freischalt-Text${sp.text ? '' : ' *(Standard)*'}\n${zeigen('freischalt', sp.text || STANDARD_SPECIAL_FREISCHALT)}`]
       : Object.entries(TEXTE).map(([art, t]) => `## ${t.titel}${sp[t.feld] ? '' : ' *(Standard)*'}\n${zeigen(art, sp[t.feld] || t.standard)}`);
     e.setDescription(`*${r.info}* · Seite ${seite}/2: **${seite === 2 ? 'Freischalten' : 'Hinweise'}**\n\n${abschnitte.join('\n\n━━━━━━━━━━━━\n\n')}`.slice(0, 4096));
-    e.setFooter({ text: seite === 2
-      ? 'Platzhalter: {channel} {nummer} {ende} {regel} · leer = Standardtext'
-      : 'Platzhalter: {user} {channel} {nummer} · {channel}/{nummer} = Special-Channel · leer = Standardtext' });
+    // Platzhalter stehen wie in /einstellungen im Bearbeiten-Fenster über dem Textfeld
+    e.setFooter({ text: `Änderungen werden sofort gespeichert · Zeitzone: ${ZEITZONE}` });
   } else {
     e.addFields(
       f('🔓 Öffnet', oeffnen ? `**${oeffnen} Uhr**` : 'aus'),
@@ -168,19 +167,19 @@ async function specialOeffnen(interaction) {
 function textFenster(sp) {
   const feld = new TextInputBuilder()
     .setCustomId('text')
-    .setLabel('Text ({channel} {nummer} {ende} {regel})')
+    .setLabel('{nummer} {channel} {ende} {regel}')
     .setStyle(TextInputStyle.Paragraph)
     .setMaxLength(1800)
     .setRequired(false)
     .setValue(sp.text || STANDARD_SPECIAL_FREISCHALT);
-  return new ModalBuilder().setCustomId('spm:texte:text').setTitle('Special – Text beim Öffnen').addComponents(reihe(feld));
+  return new ModalBuilder().setCustomId('spm:texte:text').setTitle('Special – Text beim Freischalten').addComponents(reihe(feld));
 }
 
 function hinweisFenster(sp, art) {
   const t = TEXTE[art];
   const feld = new TextInputBuilder()
     .setCustomId('text')
-    .setLabel('Text ({user} {channel} {nummer})')
+    .setLabel('{user} {channel} {nummer}')
     .setStyle(TextInputStyle.Paragraph)
     .setMaxLength(1800)
     .setRequired(false)
