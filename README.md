@@ -297,6 +297,11 @@ pm2 save
 speichert die Einstellungen und meldet sich bei Discord ab. Beim nächsten Start rechnet er alles neu,
 auch was während der Offline-Zeit gepostet wurde.
 
+**Arbeitsspeicher:** Der Bot merkt sich die Nachrichten der aktiven Channels (erster, Folge-, Special-Channel) in
+schlanker Form. Channels, die gerade keine Rolle spielen, gibt er nach 15 Minuten wieder frei. Node nutzt freien RAM
+gern, bevor es aufräumt – eine feste Obergrenze setzt du bei Bedarf mit `node --max-old-space-size=256 discord/index.js`
+(Wert in MB).
+
 **Backup:** Alle Einstellungen liegen im Ordner `config/`. Den Ordner ab und zu sichern.
 
 ---

@@ -1,6 +1,6 @@
 const { client } = require('./client');
 const { config, gespeicherteKanaele, regelBereit, speichern } = require('./daten');
-const { minutenVon, tagVon } = require('./helfer');
+const { cacheAufraeumen, minutenVon, tagVon } = require('./helfer');
 const { alleEntsperren, istAusnahme, sperreAufheben, sperren } = require('./rechte');
 const { fruehCache, fruehposter } = require('./regel');
 const { listeErstellen } = require('./listen');
@@ -85,6 +85,12 @@ async function sperrenAufheben() {
 async function minutenTakt() {
   const jetzt = new Date();
   const heute = tagVon(jetzt);
+  // Alle 10 Minuten: Nachrichten-Zwischenspeicher von Channels wegwerfen, die gerade nicht gebraucht werden
+  if (jetzt.getMinutes() % 10 === 0) {
+    const aktiv = new Set(Object.values(config).flatMap((c) => [c.ersterId, c.folgeId, c.special?.channelId]).filter(Boolean));
+    const weg = cacheAufraeumen(aktiv);
+    if (weg) console.log(`Speicher: Zwischenspeicher von ${weg} nicht mehr benutzten Channel(s) freigegeben.`);
+  }
   for (const [gid, cfg] of Object.entries(config)) {
     const guild = client.guilds.cache.get(gid);
     if (!guild || !regelBereit(cfg)) continue;

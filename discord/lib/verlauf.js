@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { bilderVon, dateiName, datumVon, formatUhrzeit, minutenVon, tagVon } = require('./helfer');
+const { bilderVon, dateiName, datumVon, formatUhrzeit, minutenVon, schlank, tagVon } = require('./helfer');
 const { LISTEN_ORDNER } = require('./listen');
 
 // ---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ async function verlaufLesen(channel, abTimestamp, fortschritt) {
     if (batch.size === 0) break;
     for (const m of batch.values()) {
       if (abTimestamp && m.createdTimestamp < abTimestamp) { ende = true; break; }
-      alle.push(m);
+      alle.push(schlank(m)); // schlank: bei bis zu 20.000 Nachrichten spart das viel RAM
     }
     if (batch.size < 100) break;
     vor = batch.last().id;

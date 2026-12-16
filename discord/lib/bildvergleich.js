@@ -4,6 +4,10 @@
 // fast denselben Fingerabdruck. Der Unterschied wird als Hamming-Distanz (0–64) gemessen.
 
 const sharp = require('sharp');
+// Weniger RAM: kein Bild-Zwischenspeicher in sharp/libvips (die Fingerabdrücke merkt sich der Bot selbst)
+// und nur ein Bild gleichzeitig – die Bilder sind winzig, schneller wird es mit mehr Threads kaum.
+sharp.cache(false);
+sharp.concurrency(1);
 
 async function dHash(buffer) {
   const { data, info } = await sharp(buffer, { limitInputPixels: 100_000_000 }) // Schutz vor Riesen-Bildern

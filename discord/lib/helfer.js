@@ -54,7 +54,22 @@ async function hashVon(att) {
 // ---------------------------------------------------------------------------
 const MAX_CHANNEL = 5000;
 const NACHLADEN_NACH = 30 * 1000;
-const nachrichtenCache = new Map(); // channelId -> { nachrichten: Map(id -> msg), neuesteId, sync }
+const nachrichtenCache = new Map(); // channelId -> { nachrichten: Map(id -> schlanke Nachricht), neuesteId, sync, benutzt }
+
+// Nur das, was der Bot wirklich braucht – eine volle discord.js-Nachricht hängt an Autor, Mitglied, Embeds usw.
+// und braucht ein Vielfaches an Speicher. Bei tausenden Nachrichten pro Channel macht das viel RAM aus.
+function schlank(m) {
+  const ts = m.createdTimestamp;
+  return {
+    id: m.id,
+    createdTimestamp: ts,
+    get createdAt() { return new Date(ts); },
+    author: { id: m.author?.id, bot: Boolean(m.author?.bot), username: m.author?.username, globalName: m.author?.globalName ?? null },
+    // nur Bild-Anhänge (mehr wird nirgends gebraucht)
+    attachments: new Map([...(m.attachments?.values?.() || [])].filter(istBild)
+      .map((a) => [a.id, { id: a.id, url: a.url, proxyURL: a.proxyURL, contentType: a.contentType, name: a.name }])),
+  };
+}
 const laufendeLadungen = new Map(); // channelId -> Promise (damit nicht zweimal parallel geladen wird)
 const groesser = (a, b) => (BigInt(a) > BigInt(b) ? a : b);
 
@@ -64,12 +79,12 @@ async function vollLaden(channel) {
   while (nachrichten.size < MAX_CHANNEL) {
     const batch = await channel.messages.fetch({ limit: 100, ...(vor ? { before: vor } : {}) });
     if (batch.size === 0) break;
-    for (const m of batch.values()) nachrichten.set(m.id, m);
+    for (const m of batch.values()) nachrichten.set(m.id, schlank(m));
     if (batch.size < 100) break;
     vor = batch.last().id;
   }
   const neuesteId = [...nachrichten.keys()].reduce(groesser, '0');
-  nachrichtenCache.set(channel.id, { nachrichten, neuesteId, sync: Date.now() });
+  nachrichtenCache.set(channel.id, { nachrichten, neuesteId, sync: Date.now(), benutzt: Date.now() });
 }
 
 async function nachladen(channel, c) {
@@ -77,7 +92,7 @@ async function nachladen(channel, c) {
   for (let i = 0; i < 50; i++) {
     const batch = await channel.messages.fetch({ limit: 100, after: nach });
     if (batch.size === 0) break;
-    for (const m of batch.values()) c.nachrichten.set(m.id, m);
+    for (const m of batch.values()) c.nachrichten.set(m.id, schlank(m));
     nach = [...batch.keys()].reduce(groesser, nach);
     if (batch.size < 100) break;
   }
@@ -96,6 +111,7 @@ async function alleNachrichten(channel) {
   } else if (Date.now() - c.sync > NACHLADEN_NACH) {
     await nachladen(channel, c);
   }
+  c.benutzt = Date.now();
   return [...c.nachrichten.values()].sort((a, b) => b.createdTimestamp - a.createdTimestamp);
 }
 
@@ -103,7 +119,7 @@ async function alleNachrichten(channel) {
 function cacheNeu(msg) {
   const c = nachrichtenCache.get(msg.channelId);
   if (!c) return;
-  c.nachrichten.set(msg.id, msg);
+  c.nachrichten.set(msg.id, schlank(msg));
   c.neuesteId = groesser(c.neuesteId, msg.id);
 }
 function cacheWeg(channelId, ids) {
@@ -114,7 +130,19 @@ async function cacheGeaendert(msg) {
   const c = nachrichtenCache.get(msg.channelId);
   if (!c) return;
   const voll = msg.partial ? await msg.fetch().catch(() => null) : msg;
-  if (voll) c.nachrichten.set(voll.id, voll);
+  if (voll) c.nachrichten.set(voll.id, schlank(voll));
+}
+
+// Zwischenspeicher von Channels wegwerfen, die gerade keine Rolle spielen (z. B. Channels alter Wochen
+// oder einmal in /listen angeschaut) und länger nicht benutzt wurden. Bei Bedarf wird neu geladen.
+function cacheAufraeumen(aktiveIds, unbenutztMs = 15 * 60 * 1000) {
+  let weg = 0;
+  for (const [id, c] of nachrichtenCache) {
+    if (aktiveIds.has(id) || Date.now() - (c.benutzt || 0) < unbenutztMs) continue;
+    nachrichtenCache.delete(id);
+    weg++;
+  }
+  return weg;
 }
 
 // Embeds: so viele Personen pro Seite
@@ -141,6 +169,8 @@ module.exports = {
   ZEITZONE,
   alleNachrichten,
   bilderVon,
+  schlank,
+  cacheAufraeumen,
   cacheGeaendert,
   cacheNeu,
   cacheWeg,
