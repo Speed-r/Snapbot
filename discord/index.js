@@ -36,6 +36,7 @@ client.once(Events.ClientReady, async (c) => {
     process.exit(1);
   }
   await befehleAnmelden(c);
+  console.log('done'); // Pterodactyl erkennt daran, dass der Server läuft (Egg: Startup → "done")
   console.log(`Eingeloggt als ${c.user.tag} – Commands registriert.`);
   await sperrenNachholen(); // Sperren und Listen frisch berechnen (auch nach Offline-Zeit)
   aufhebenTimer = setInterval(() => sperrenAufheben().catch((e) => console.error(e)), 60 * 1000);
